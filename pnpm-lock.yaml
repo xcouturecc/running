@@ -16,6 +16,7 @@ overrides:
   minimatch: ^11.0.1
   source-map-js: ^1.2.2
   zod: ^4.6.6
+  cross-spawn@7: ^7.1.0
 
 dependencies:
   '@mapbox/mapbox-gl-language':
@@ -61,8 +62,8 @@ dependencies:
     specifier: ^8.1.1
     version: 8.1.1(mapbox-gl@3.23.0)(react-dom@19.2.5)(react@19.2.5)
   react-router-dom:
-    specifier: ^7.18.2
-    version: 7.18.4(react-dom@19.2.5)(react@19.2.5)
+    specifier: ^7.18.5
+    version: 7.18.7(@types/react@19.2.14)(react-dom@19.2.5)(react@19.2.5)
   recharts:
     specifier: ^3.8.1
     version: 3.8.1(@types/react@19.2.14)(react-dom@19.2.5)(react-is@19.3.1)(react@19.2.5)(redux@5.0.1)
@@ -1593,8 +1594,8 @@ packages:
       typescript: 6.0.3
     dev: false
 
-  /cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  /cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
     dependencies:
       path-key: 3.1.1
@@ -2019,7 +2020,7 @@ packages:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.8
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -3160,8 +3161,8 @@ packages:
       use-sync-external-store: 1.6.0(react@19.2.5)
     dev: false
 
-  /react-router-dom@7.18.4(react-dom@19.2.5)(react@19.2.5):
-    resolution: {integrity: sha512-yrfmJHIpDG7taCpqKjT1G5B6q3O2K+RN8/fgNf0lTjCwiPbQ0ei6vXX9ZjQR+7ld8Tr7Z5xmyMnZ8YJrphWQUw==}
+  /react-router-dom@7.18.7(@types/react@19.2.14)(react-dom@19.2.5)(react@19.2.5):
+    resolution: {integrity: sha512-EBWBKV1TjvScebAIvidowN0Bfh9Bg7p54IDBRVJkFXz0wBKTBblDNLxUvCewx/GdzTiC7VWV/MOjWqsLWEMygA==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       react: '>=18'
@@ -3169,19 +3170,25 @@ packages:
     dependencies:
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
-      react-router: 7.18.4(react-dom@19.2.5)(react@19.2.5)
+      react-router: 7.18.7(@types/react@19.2.14)(react-dom@19.2.5)(react@19.2.5)
+    transitivePeerDependencies:
+      - '@types/react'
     dev: false
 
-  /react-router@7.18.4(react-dom@19.2.5)(react@19.2.5):
-    resolution: {integrity: sha512-PUPQcMhMGRAslLcvtlPz/kmzBEWPhLdgLFrL7pLNepBL6dX0lWj4WD2cUYVgYCuT3jxvghYFg81cDTj44DhetQ==}
+  /react-router@7.18.7(@types/react@19.2.14)(react-dom@19.2.5)(react@19.2.5):
+    resolution: {integrity: sha512-nXl672FFobymVY/Ywbo0DnlXV/+VXOB5pOslCeuVqoegwwL7sau2yASdyGoWHvPRxAoqUBrAiFZRdli4nT7Wow==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
+      '@types/react': '>=18'
       react: '>=18'
       react-dom: '>=18'
     peerDependenciesMeta:
+      '@types/react':
+        optional: true
       react-dom:
         optional: true
     dependencies:
+      '@types/react': 19.2.14
       cookie: 1.1.1
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
@@ -3703,6 +3710,7 @@ packages:
   /which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
+    hasBin: true
     dependencies:
       isexe: 2.0.0
     dev: true
