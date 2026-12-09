@@ -4,8 +4,8 @@
 [metadata]
 groups = ["default", "dev"]
 strategy = ["inherit_metadata"]
-lock_version = "4.5.1"
-content_hash = "sha256:a61446621726dd6c5ae776643850c3bafbd6ae603ae30541d77e6bed222eff37"
+lock_version = "4.6.0"
+content_hash = "sha256:e4c90dad76e1b2877884f3847c9c0accac1251c06ad7ba34d3dd0304e3547eaf"
 
 [[metadata.targets]]
 requires_python = ">=3.12"
@@ -1219,17 +1219,17 @@ files = [
 
 [[package]]
 name = "reportlab"
-version = "4.4.2"
-requires_python = "<4,>=3.7"
+version = "5.1.3"
+requires_python = "<4,>=3.10"
 summary = "The Reportlab Toolkit"
 groups = ["default"]
 dependencies = [
     "charset-normalizer",
-    "pillow>=9.0.0",
+    "pillow>=13.0.0",
 ]
 files = [
-    {file = "reportlab-4.4.2-py3-none-any.whl", hash = "sha256:58e11be387457928707c12153b7e41e52533a5da3f587b15ba8f8fd0805c6ee2"},
-    {file = "reportlab-4.4.2.tar.gz", hash = "sha256:fc6283048ddd0781a9db1d671715990e6aa059c8d40ec9baf34294c4bd583a36"},
+    {file = "reportlab-5.1.3-py3-none-any.whl", hash = "sha256:1e2f6879aa1c62c329620f2658204a2bf48dd4203d03d2b221b43aa466deb372"},
+    {file = "reportlab-5.1.3.tar.gz", hash = "sha256:8e6a2d0fb4841072f214a147dcc4ea639e8e276f34e9742fbd1028495bd7aa6a"},
 ]
 
 [[package]]
@@ -1404,18 +1404,20 @@ files = [
 
 [[package]]
 name = "svglib"
-version = "1.5.1"
-requires_python = ">=3.7"
+version = "2.5.0"
+requires_python = ">=3.10"
 summary = "A pure-Python library for reading and converting SVG"
 groups = ["default"]
 dependencies = [
     "cssselect2>=0.2.0",
-    "lxml",
-    "reportlab",
+    "lxml>=6.0.0",
+    "pillow>=9.0.0",
+    "reportlab>=4.4.3",
     "tinycss2>=0.6.0",
 ]
 files = [
-    {file = "svglib-1.5.1.tar.gz", hash = "sha256:3ae765d3a9409ee60c0fb4d24c2deb6a80617aa927054f5bcd7fc98f0695e587"},
+    {file = "svglib-2.5.0-py3-none-any.whl", hash = "sha256:778a111c63100504c0b10381efdd999bf140cf96585c51714d407813ae1d54c5"},
+    {file = "svglib-2.5.0.tar.gz", hash = "sha256:d7c908f6c942ba0b60f494939a80a6f5db35d28f73dffcfbc4ecabc58a2c6394"},
 ]
 
 [[package]]
