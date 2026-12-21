@@ -256,7 +256,13 @@ export function loadBrandMapStyle(url: string): Promise<BrandStyleSpec> {
           throw new Error('Invalid map style');
         }
         if (url.startsWith('https://api.mapbox.com/styles/v1/')) {
-          resolveMapboxResources(raw, url);
+          // Mapbox v11 carries provider-specific fields (fog, projection,
+          // owner, etc.) that can make MapLibre reject the whole style.
+          // Keep the rendering inputs and let the app control the camera.
+          const { version, sources, layers, sprite, glyphs } = raw;
+          const style = { version, sources, layers, sprite, glyphs };
+          resolveMapboxResources(style, url);
+          return style;
         }
         // Only the built-in CARTO styles use the layer IDs in our palette.
         if (url === BASE_STYLE_URLS.dark) return buildBrandStyle(raw, true);
