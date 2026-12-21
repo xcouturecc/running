@@ -1,30 +1,38 @@
+import { cityCenters } from '../themes/classic/static/cityCenters';
 import { isValidPolyline } from './polyline';
 
 type MappedActivity = {
-  start_date_local: string;
+  location_country?: string | null;
   summary_polyline?: string | null;
 };
 
-export const hasRoute = (activity: MappedActivity): boolean => {
-  return isValidPolyline(activity.summary_polyline);
-};
+export const hasRoute = (activity: MappedActivity): boolean =>
+  isValidPolyline(activity.summary_polyline);
 
-/** Choose a route for display without copying it into the selected activity. */
-export function routeForActivity<T extends MappedActivity>(
-  selected: T,
-  activities: readonly T[]
-): T | null {
-  if (hasRoute(selected)) return selected;
-  let latest: T | null = null;
-  let latestLocal = '';
-  const selectedLocal = selected.start_date_local;
-  for (let i = 0; i < activities.length; i++) {
-    const activity = activities[i];
-    const local = activity.start_date_local;
-    if (local < selectedLocal && local > latestLocal && hasRoute(activity)) {
-      latest = activity;
-      latestLocal = local;
-    }
-  }
-  return latest;
+export function keepCity(location?: string | null) {
+  return location?.trimStart().startsWith('{')
+    ? /["']city["']\s*:\s*["']([^"']+)["']/.exec(location)?.[1].trim()
+    : undefined;
+}
+
+// A city is an approximate camera target, never a substitute GPS track.
+export function cityFallback(activity: MappedActivity, zh: boolean) {
+  const location = activity.location_country;
+  const city = keepCity(location);
+  const center = city && cityCenters.get(city);
+  if (!center) return null;
+  const inferred = /["']inferred["']\s*:\s*true/i.test(location ?? '');
+  const label = inferred
+    ? zh
+      ? '推断城市'
+      : 'Inferred city'
+    : zh
+      ? '所在城市'
+      : 'City';
+  return {
+    center,
+    message: zh
+      ? `${label}：${city}，无 GPS 轨迹`
+      : `${label}: ${city} · No GPS route`,
+  };
 }

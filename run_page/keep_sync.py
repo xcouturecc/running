@@ -21,6 +21,7 @@ from config import (
 )
 from Crypto.Cipher import AES
 from generator import Generator
+from keep_locations import assign_treadmill_cities
 from utils import adjust_time
 import xml.etree.ElementTree as ET
 
@@ -504,6 +505,7 @@ def run_keep_sync(
     generator.sync_from_app(new_tracks)
 
     activities_list = generator.load()
+    assign_treadmill_cities(activities_list)
     with open(JSON_FILE, "w") as f:
         json.dump(activities_list, f)
 

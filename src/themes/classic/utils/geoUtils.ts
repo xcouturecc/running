@@ -1,3 +1,4 @@
+import { keepCity } from '@core/routeFallback';
 import { cityCenters } from '../static/cityCenters';
 import gcoord from 'gcoord';
 import { WebMercatorViewport } from '@math.gl/web-mercator';
@@ -399,8 +400,6 @@ export const overviewClustersForGeoData = (
 const STREET_OR_LOCAL_RE =
   /(路|街|道|巷|号|村|街道|小区|社区|大厦|广场|公园|中心|丁目|線|タワー)$/;
 const EXPLICIT_CITY_RE = /(市|自治州|特别行政区)$/;
-// Keep stores a Python dictionary (or JSON), not a comma-separated address.
-const KEEP_CITY_RE = /["']city["']\s*:\s*["']([^"']+)["']/;
 const JAPAN_METRO_RE = /(都|府)(\/|$)/;
 const ADMIN_DISTRICT_RE = /(区|县|旗)$/;
 const PROVINCE_RE = /(省|自治区)$/;
@@ -424,7 +423,7 @@ const resolveExplicitCityKey = (
   if (cached !== undefined) return cached;
 
   if (loc.trimStart().startsWith('{')) {
-    const city = KEEP_CITY_RE.exec(loc)?.[1].trim() ?? '';
+    const city = keepCity(loc) ?? '';
     cache.set(loc, city);
     return city;
   }
@@ -509,7 +508,13 @@ const getCityResolutionContext = (
     );
     if (!center || !key) continue;
     const reference = cityCenters.get(key);
-    if (reference && distanceKm(center, reference) > 60) continue;
+    // Outlying counties can lie far from the prefecture center. Accept
+    // a Keep route if its recorded region independently confirms the GPS.
+    if (reference && distanceKm(center, reference) > 60) {
+      const local =
+        keepCity(r.location_country) && locationForRun(r).coordinate;
+      if (!local || distanceKm(center, local) > 30) continue;
+    }
     let list = outdoorByCity.get(key);
     if (!list) {
       list = [];
