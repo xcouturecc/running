@@ -1,191 +1,306 @@
-import { useMemo } from 'react';
+import { getActivityDisplayName } from '../activityName';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Activity, SportFilter } from '../types';
+import { metaUrl, polylinesUrl } from 'virtual:activities-split';
+import {
+  filterActivities,
+  getActivityIndex,
+  setActivityMetaHints,
+} from '../activityIndex';
 
-// Canonical province extraction — handles all 3 location_country formats,
-// only returns Chinese provinces (filters out foreign locations).
-export function extractProvince(loc: string | null): string | null {
-  if (!loc || loc === 'None') return null;
-  // Format 1: Python dict string {'country':'中国','province':'河南省',...}
-  if (loc.startsWith('{')) {
-    try {
-      const d = JSON.parse(
-        loc.replace(/'/g, '"').replace(/None/g, 'null')
-      ) as Record<string, string>;
-      if (d.country === '中国' && d.province) return d.province;
-    } catch {
-      /* ignore */
-    }
-    return null;
-  }
-  // Format 2 & 3: search for full province names first
-  const provincePatterns = [
-    '北京市',
-    '天津市',
-    '上海市',
-    '重庆市',
-    '河北省',
-    '山西省',
-    '辽宁省',
-    '吉林省',
-    '黑龙江省',
-    '江苏省',
-    '浙江省',
-    '安徽省',
-    '福建省',
-    '江西省',
-    '山东省',
-    '河南省',
-    '湖北省',
-    '湖南省',
-    '广东省',
-    '海南省',
-    '四川省',
-    '贵州省',
-    '云南省',
-    '陕西省',
-    '甘肃省',
-    '青海省',
-    '内蒙古自治区',
-    '广西壮族自治区',
-    '西藏自治区',
-    '宁夏回族自治区',
-    '新疆维吾尔自治区',
-    '香港特别行政区',
-    '澳门特别行政区',
-    '台湾省',
-  ];
-  for (const p of provincePatterns) {
-    if (loc.includes(p)) return p;
-  }
-  // Fuzzy: short names → full names
-  const fuzzy: [string, string][] = [
-    ['上海', '上海市'],
-    ['北京', '北京市'],
-    ['天津', '天津市'],
-    ['重庆', '重庆市'],
-    ['江苏', '江苏省'],
-    ['浙江', '浙江省'],
-    ['广东', '广东省'],
-    ['河南', '河南省'],
-    ['四川', '四川省'],
-    ['湖北', '湖北省'],
-    ['湖南', '湖南省'],
-    ['福建', '福建省'],
-    ['安徽', '安徽省'],
-    ['山东', '山东省'],
-    ['河北', '河北省'],
-    ['山西', '山西省'],
-    ['云南', '云南省'],
-    ['贵州', '贵州省'],
-    ['陕西', '陕西省'],
-    ['甘肃', '甘肃省'],
-    ['辽宁', '辽宁省'],
-    ['吉林', '吉林省'],
-    ['黑龙江', '黑龙江省'],
-    ['海南', '海南省'],
-    ['内蒙古', '内蒙古自治区'],
-    ['广西', '广西壮族自治区'],
-    ['西藏', '西藏自治区'],
-    ['新疆', '新疆维吾尔自治区'],
-    ['宁夏', '宁夏回族自治区'],
-    ['香港', '香港特别行政区'],
-    ['澳门', '澳门特别行政区'],
-    ['台湾', '台湾省'],
-  ];
-  for (const [key, val] of fuzzy) {
-    if (loc.includes(key)) return val;
-  }
-  return null;
+export { extractProvince, parseMovingTime } from '../activityIndex';
+
+interface BinaryMetaHeader {
+  l: string[]; // locations
+  t: string[]; // types
+  s: string[]; // subtypes
+  n: string[]; // names
+  c: number; // activity count
 }
 
-export function useFilteredActivities(
-  activities: Activity[],
-  filter: SportFilter,
-  year: number | null
-) {
-  return useMemo(() => {
-    let filtered = activities;
-    if (filter !== 'all') {
-      filtered = filtered.filter((a) => a.type === filter);
-    }
-    if (year) {
-      filtered = filtered.filter((a) => {
-        const d = new Date(a.start_date_local);
-        return d.getFullYear() === year;
-      });
-    }
-    return filtered;
-  }, [activities, filter, year]);
+const LOCAL_EPOCH_BASE = 946684800; // 2000-01-01 00:00:00 UTC
+const textDecoder = new TextDecoder();
+
+const PAD2: string[] = Array.from({ length: 100 }, (_, i) =>
+  i < 10 ? `0${i}` : String(i)
+);
+
+function formatSecondsAsMovingTime(sec: number): string {
+  const days = Math.floor(sec / 86400);
+  const rem = sec % 86400;
+  const h = Math.floor(rem / 3600);
+  const m = Math.floor((rem % 3600) / 60);
+  const s = rem % 60;
+  const hms = `${h}:${PAD2[m]}:${PAD2[s]}`;
+  if (days > 0) return `${days} ${days === 1 ? 'day' : 'days'}, ${hms}`;
+  return hms;
 }
 
-export function parseMovingTime(time: string): number {
-  const parts = time.split(':').map(Number);
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-  if (parts.length === 2) return parts[0] * 60 + parts[1];
-  return parts[0];
-}
+// Pure integer Howard Hinnant inverse civil date: zero Date object allocations!
+function offsetSecToLocalDateTime(offsetSec: number): string {
+  const totalSec = offsetSec + LOCAL_EPOCH_BASE;
+  const epochDays = Math.floor(totalSec / 86400);
+  const rem = totalSec - epochDays * 86400;
+  const hh = Math.floor(rem / 3600);
+  const mm = Math.floor((rem % 3600) / 60);
+  const ss = rem % 60;
 
-export function formatDistance(meters: number): string {
-  return Math.round(meters / 1000).toString();
-}
-
-export function formatPace(speedMs: number): string {
-  if (!speedMs) return '--';
-  const paceMin = 1000 / 60 / speedMs;
-  const min = Math.floor(paceMin);
-  const sec = Math.round((paceMin - min) * 60);
-  return `${min}:${sec.toString().padStart(2, '0')}`;
-}
-
-export function formatDuration(timeStr: string): string {
-  const secs = parseMovingTime(timeStr);
-  const h = Math.floor(secs / 3600);
-  const m = Math.floor((secs % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-export function getAvailableYears(activities: Activity[]): number[] {
-  const years = new Set(
-    activities.map((a) => new Date(a.start_date_local).getFullYear())
+  const z = epochDays + 719468;
+  const era = Math.floor((z >= 0 ? z : z - 146096) / 146097);
+  const doe = z - era * 146097;
+  const yoe = Math.floor(
+    (doe -
+      Math.floor(doe / 1460) +
+      Math.floor(doe / 36524) -
+      Math.floor(doe / 146096)) /
+      365
   );
-  return Array.from(years).sort((a, b) => b - a);
+  const y = yoe + era * 400;
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const m = mp + (mp < 10 ? 3 : -9);
+  const year = y + (m <= 2 ? 1 : 0);
+
+  return `${year}-${PAD2[m]}-${PAD2[d]} ${PAD2[hh]}:${PAD2[mm]}:${PAD2[ss]}`;
 }
 
-// Async data loading (fetch-based, compatible with Suspense)
-import activitiesUrl from '@/static/activities.json?url';
+export function decodeBinaryMetaBuffer(buffer: ArrayBuffer): Activity[] {
+  const view = new DataView(buffer);
+  const headerLen = view.getUint32(0, true);
+  const header = JSON.parse(
+    textDecoder.decode(new Uint8Array(buffer, 4, headerLen))
+  ) as BinaryMetaHeader;
+
+  const { l, t, s, n, c } = header;
+  let off = (4 + headerLen + 7) & ~7;
+
+  const runIds = new Float64Array(buffer, off, c);
+  off += c * 8;
+  const dtOffsets = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const distX10 = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const movingSecs = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const flagsArr = new Uint32Array(buffer, off, c);
+  off += c * 4;
+  const nameIdxs = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const locIdxs = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const elevX10 = new Int32Array(buffer, off, c);
+  off += c * 4;
+  const hrX10 = new Uint16Array(buffer, off, c);
+  off += c * 2;
+  const speedX1000 = new Uint16Array(buffer, off, c);
+  off += c * 2;
+  const streaks = new Uint16Array(buffer, off, c);
+
+  const out: Activity[] = new Array(c);
+  for (let i = 0; i < c; i++) {
+    const movingSec = movingSecs[i];
+    const flags = flagsArr[i];
+    const typeIdx = flags >>> 12;
+    const subtypeIdx = ((flags >>> 2) & 0x3ff) - 1;
+    const routeFlag = flags & 0x03;
+    const nameIdx = nameIdxs[i];
+    const locIdx = locIdxs[i];
+    const hr = hrX10[i];
+    const elev = elevX10[i];
+    const localDateTime = offsetSecToLocalDateTime(dtOffsets[i]);
+
+    const act: Activity = {
+      run_id: runIds[i],
+      name: nameIdx >= 0 ? n[nameIdx] : '',
+      distance: distX10[i] / 10,
+      moving_time: formatSecondsAsMovingTime(movingSec),
+      type: t[typeIdx],
+      subtype: subtypeIdx >= 0 ? s[subtypeIdx] : undefined,
+      start_date: localDateTime,
+      start_date_local: localDateTime,
+      location_country: locIdx >= 0 ? l[locIdx] : null,
+      summary_polyline: null,
+      average_heartrate: hr > 0 ? hr / 10 : null,
+      average_speed: speedX1000[i] / 1000,
+      elevation_gain: elev !== 0 ? elev / 10 : null,
+      source: '',
+      streak: streaks[i],
+    };
+    act.name = getActivityDisplayName(act);
+    setActivityMetaHints(act, movingSec, routeFlag === 2);
+    out[i] = act;
+  }
+  return out;
+}
 
 let activityDataCache: Activity[] | null = null;
 let activityDataError: unknown = null;
 let activityDataPromise: Promise<Activity[]> | null = null;
 
-const loadActivityData = () => {
-  activityDataPromise ??= fetch(activitiesUrl)
+type PolylineStatus = 'loading' | 'ready' | Error;
+let polylineStatus: PolylineStatus = 'loading';
+let polylinesPromise: Promise<Activity[]> | null = null;
+const polylineListeners = new Set<() => void>();
+
+function setPolylineStatus(status: PolylineStatus) {
+  polylineStatus = status;
+  for (const listener of polylineListeners) listener();
+}
+
+export const loadActivityData = (): Promise<Activity[]> => {
+  activityDataPromise ??= fetch(metaUrl)
     .then((response) => {
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(`Failed to load activities: ${response.status}`);
-      return response.json() as Promise<Activity[]>;
+      }
+      return response.arrayBuffer();
     })
-    .then((data) => {
-      activityDataCache = data;
-      return data;
+    .then((buffer) => {
+      const hydrated = decodeBinaryMetaBuffer(buffer);
+      activityDataCache = hydrated;
+      return hydrated;
     })
     .catch((error: unknown) => {
       activityDataError = error;
       throw error;
     });
+
   return activityDataPromise;
 };
 
-export const getActivityData = () => {
+/**
+ * Lazily fetch the separate polylines payload (~1.1MB) and attach summary_polyline
+ * onto the existing Activity objects in-place (preserving WeakMap index caches!).
+ */
+export const loadActivityPolylines = (): Promise<Activity[]> => {
+  polylinesPromise ??= Promise.all([
+    loadActivityData(),
+    fetch(polylinesUrl).then((response) => {
+      if (!response.ok) {
+        throw new Error(`Failed to load polylines: ${response.status}`);
+      }
+      return response.json() as Promise<string[]>;
+    }),
+  ])
+    .then(([activities, polylines]) => {
+      if (!Array.isArray(polylines) || polylines.length !== activities.length) {
+        throw new Error('Route data does not match activities');
+      }
+      for (let i = 0; i < activities.length; i++) {
+        const poly = polylines[i];
+        activities[i].summary_polyline = poly || null;
+      }
+      setPolylineStatus('ready');
+      return activities;
+    })
+    .catch((error: unknown) => {
+      const failure = error instanceof Error ? error : new Error(String(error));
+      setPolylineStatus(failure);
+      throw failure;
+    });
+
+  return polylinesPromise;
+};
+
+export const preloadActivityData = () => {
+  // getActivityData throws the cached error when the lazy theme renders.
+  void loadActivityData().catch(() => {});
+};
+
+const getPolylineStatus = () => polylineStatus;
+
+const subscribePolylines = (listener: () => void) => {
+  polylineListeners.add(listener);
+  return () => {
+    polylineListeners.delete(listener);
+  };
+};
+
+export function retryActivityPolylines() {
+  if (!(polylineStatus instanceof Error)) return;
+  polylinesPromise = null;
+  setPolylineStatus('loading');
+}
+
+export function useActivityPolylines() {
+  const status = useSyncExternalStore(
+    subscribePolylines,
+    getPolylineStatus,
+    getPolylineStatus
+  );
+
+  useEffect(() => {
+    if (status === 'loading') {
+      // The store publishes failures to all readers, including Suspense.
+      void loadActivityPolylines().catch(() => {});
+    }
+  }, [status]);
+
+  return {
+    ready: status === 'ready',
+    error: status instanceof Error ? status : null,
+  };
+}
+
+export const resetActivityData = () => {
+  activityDataCache = null;
+  activityDataError = null;
+  activityDataPromise = null;
+  polylinesPromise = null;
+  setPolylineStatus('loading');
+};
+
+export const getActivityData = (): Activity[] => {
   if (activityDataError) throw activityDataError;
   if (activityDataCache) return activityDataCache;
   throw loadActivityData();
 };
 
-// Reset the module-level cache so an ErrorBoundary can retry after a fetch failure
-export function resetActivityData() {
-  activityDataCache = null;
-  activityDataError = null;
-  activityDataPromise = null;
+/**
+ * Suspense helper for views that require polylines immediately (e.g. Classic map theme).
+ */
+export const getActivityDataWithPolylines = (): Activity[] => {
+  if (activityDataError) throw activityDataError;
+  if (polylineStatus instanceof Error) throw polylineStatus;
+  if (activityDataCache && polylineStatus === 'ready') return activityDataCache;
+  throw loadActivityPolylines();
+};
+
+export const useActivities = getActivityData;
+
+export function useFilteredActivities(
+  activities: Activity[],
+  filter: SportFilter,
+  year: number | null
+): Activity[] {
+  return useMemo(
+    () => filterActivities(activities, filter, year),
+    [activities, filter, year]
+  );
+}
+
+export function getAvailableYears(activities: Activity[]): number[] {
+  return getActivityIndex(activities).availableYears;
+}
+
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+export function formatPace(speedMs: number): string {
+  if (!speedMs || speedMs <= 0) return '-';
+  const secPerKm = 1000 / speedMs;
+  const min = Math.floor(secPerKm / 60);
+  const sec = Math.floor(secPerKm % 60);
+  return `${min}'${sec.toString().padStart(2, '0')}"`;
+}
+
+export function formatDistance(meters: number): string {
+  return (meters / 1000).toFixed(1);
 }
