@@ -11,7 +11,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
-import { hasRoute, routeForActivity } from '../../../core/routeFallback';
+import { cityFallback, hasRoute } from '../../../core/routeFallback';
 import LocationStat from '../components/LocationStat';
 import RunMap from '../components/RunMap';
 import type { Tour } from '../components/RunMap/tourLayout';
@@ -98,9 +98,7 @@ const Index = () => {
   const [year, setYear] = useState(thisYear);
   const [runIndex, setRunIndex] = useState(-1);
   const [title, setTitle] = useState('');
-  const [fallbackActivity, setFallbackActivity] = useState<Activity | null>(
-    null
-  );
+  const [routeMessage, setRouteMessage] = useState<string | null>(null);
   // Animation states for replacing intervalIdRef
   const [isAnimating, setIsAnimating] = useState(false);
   const [currentAnimationIndex, setCurrentAnimationIndex] = useState(0);
@@ -267,7 +265,7 @@ const Index = () => {
       }
       setCurrentFilter({ item, func });
       setRunIndex(-1);
-      setFallbackActivity(null);
+      setRouteMessage(null);
       setTitle(`${item} ${name} Running Heatmap`);
       selectedRunIdRef.current = null;
       selectedRunDateRef.current = null;
@@ -340,22 +338,20 @@ const Index = () => {
       }
 
       // Create geoData for selected runs and calculate new bounds
-      const displayRun =
-        selectedRuns.length === 1
-          ? routeForActivity(lastRun, activities)
-          : null;
-      setFallbackActivity(
-        selectedRuns.length === 1 && !hasRoute(lastRun) ? displayRun : null
+      const missing = selectedRuns.length === 1 && !hasRoute(lastRun);
+      const place = missing ? cityFallback(lastRun, IS_CHINESE) : null;
+      setRouteMessage(
+        missing
+          ? (place?.message ??
+              (IS_CHINESE ? '该活动没有 GPS 轨迹' : 'No GPS route'))
+          : null
       );
-      const displayList =
-        selectedRuns.length === 1
-          ? displayRun
-            ? [displayRun]
-            : []
-          : selectedRuns;
+      const displayList = missing ? [] : selectedRuns;
       displayedRunsRef.current = displayList;
       const selectedGeoData = geoJsonForRuns(displayList, darkRef.current);
-      const selectedBounds = getBoundsForGeoData(selectedGeoData);
+      const selectedBounds = place
+        ? { longitude: place.center[0], latitude: place.center[1], zoom: 10 }
+        : getBoundsForGeoData(selectedGeoData);
 
       // Stop any existing animation
       setIsAnimating(false);
@@ -386,7 +382,7 @@ const Index = () => {
       }
       scrollToMap();
     },
-    [runs, activities]
+    [runs]
   );
 
   // Auto locate activity when singleRunId is set and activities are loaded
@@ -552,11 +548,9 @@ const Index = () => {
         )}
       </div>
       <div className="w-full lg:w-2/3" id="map-container">
-        {fallbackActivity && (
+        {routeMessage && (
           <p role="status" className="p-2 text-sm">
-            {IS_CHINESE
-              ? `此活动没有可用的 GPS 轨迹，现显示之前最近一次有轨迹的活动：${fallbackActivity.name}（${fallbackActivity.start_date_local}）。`
-              : `This activity has no usable GPS route. Showing the most recent earlier mapped activity: ${fallbackActivity.name} (${fallbackActivity.start_date_local}).`}
+            {routeMessage}
           </p>
         )}
         <RunMap
