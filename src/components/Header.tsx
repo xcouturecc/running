@@ -35,10 +35,6 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
           Couture&apos;s Running
         </button>
 
-        <p className="order-last m-0 w-full text-center text-xs leading-relaxed tracking-wider text-[var(--color-muted)] sm:text-sm lg:order-none lg:w-auto">
-          <span className="inline-block">物来顺应，未来不迎，</span>
-          <span className="inline-block">当时不杂，既过不恋</span>
-        </p>
         {/* Right nav */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-5">
           {navItems.map((item) => (

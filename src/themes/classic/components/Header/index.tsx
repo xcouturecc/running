@@ -62,10 +62,6 @@ const Header = () => {
             </picture>
           </Link>
         </div>
-        <p className="m-0 text-center text-xs leading-relaxed tracking-wider opacity-75 sm:text-sm">
-          <span className="inline-block">物来顺应，未来不迎，</span>
-          <span className="inline-block">当时不杂，既过不恋</span>
-        </p>
         <div className="flex flex-wrap items-center justify-end gap-3 text-right">
           {navLinks.map((n) =>
             n.url.startsWith('http') ? (
