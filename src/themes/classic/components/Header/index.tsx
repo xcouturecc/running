@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import getSiteMetadata from '@core/hooks/useSiteMetadata';
+import { ThemePresetSwitcher } from '@/components/ThemePresetSwitcher';
 import { useTheme, Theme } from '../../hooks/useTheme';
 import styles from './style.module.css';
 
 const Header = () => {
-  const { logo, siteUrl, navLinks } = getSiteMetadata();
+  const { logo, navLinks } = getSiteMetadata();
   const { theme, setTheme } = useTheme();
 
   const icons: Record<Theme, ReactElement> = {
@@ -53,25 +54,38 @@ const Header = () => {
 
   return (
     <>
-      <nav className="mx-auto mt-12 flex w-full max-w-screen-2xl min-w-max items-center justify-between pl-6 lg:px-16">
-        <div className="w-1/4">
-          <Link to={siteUrl}>
+      <nav className="mx-auto mt-12 flex w-full max-w-screen-2xl flex-wrap items-center justify-between gap-4 px-4 lg:px-16">
+        <div className="shrink-0">
+          <Link to="/" aria-label="Running Page home">
             <picture>
               <img className="h-16 w-16 rounded-full" alt="logo" src={logo} />
             </picture>
           </Link>
         </div>
-        <div className="flex w-3/4 items-center justify-end text-right">
-          {navLinks.map((n) => (
-            <a
-              key={n.url}
-              href={n.url}
-              className="mr-3 text-lg lg:mr-4 lg:text-base"
-            >
-              {n.name}
-            </a>
-          ))}
-          <div className="ml-4 flex items-center space-x-2">
+        <p className="m-0 text-center text-xs leading-relaxed tracking-wider opacity-75 sm:text-sm">
+          <span className="inline-block">物来顺应，未来不迎，</span>
+          <span className="inline-block">当时不杂，既过不恋</span>
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-3 text-right">
+          {navLinks.map((n) =>
+            n.url.startsWith('http') ? (
+              <a
+                key={n.url}
+                href={n.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-base"
+              >
+                {n.name}
+              </a>
+            ) : (
+              <Link key={n.url} to={n.url} className="text-base">
+                {n.name}
+              </Link>
+            )
+          )}
+          <div className="flex items-center gap-2">
+            <ThemePresetSwitcher variant="icon" />
             <button
               type="button"
               onClick={handleToggle}

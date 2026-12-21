@@ -30,7 +30,7 @@ const USE_DASH_LINE = true;
 const LINE_OPACITY = 0.4;
 // styling: map height - responsive design
 // Use smaller height on mobile devices for better user experience
-const MAP_HEIGHT = window.innerWidth <= 768 ? 250 : 600;
+const MAP_HEIGHT = window.innerWidth <= 768 ? 360 : 600;
 //set to `false` if you want to hide the road label characters
 const ROAD_LABEL_DISPLAY = true;
 // updated on 2024/11/17: privacy mode is set to true by default
@@ -177,8 +177,8 @@ export const RUN_COLOR_LIGHT = '#47b8e0';
 export const RUN_COLOR_DARK = MAIN_COLOR;
 
 // Single run animation colors
-export const SINGLE_RUN_COLOR_LIGHT = '#52c41a'; // Green for light theme
-export const SINGLE_RUN_COLOR_DARK = '#ff4d4f'; // Red for dark theme
+export const SINGLE_RUN_COLOR_LIGHT = '#0c4a6e';
+export const SINGLE_RUN_COLOR_DARK = '#e0ed5e';
 
 // Helper function to get theme-aware RUN_COLOR
 export const getRuntimeRunColor = (): string => {
@@ -223,11 +223,11 @@ export const INDOOR_COLOR = '#8899aa';
 
 // Use the same Mapbox token as the dashboard theme. The token is injected at
 // build time through VITE_MAPBOX_TOKEN and is never stored in source control.
-export const MAP_TILE_VENDOR = 'mapbox';
+export const MAP_TILE_VENDOR = MAPBOX_TOKEN ? 'mapbox' : 'mapcn';
 
 // map tiles style name, see MAP_TILE_STYLES for more details
-export const MAP_TILE_STYLE_LIGHT = 'light-v11';
-export const MAP_TILE_STYLE_DARK = 'dark-v11';
+export const MAP_TILE_STYLE_LIGHT = MAPBOX_TOKEN ? 'light-v11' : 'osm-bright';
+export const MAP_TILE_STYLE_DARK = MAPBOX_TOKEN ? 'dark-v11' : 'dark-matter';
 
 // access token. you can apply a new one, it's free.
 // maptiler: Gt5R0jT8tuIYxW6sNrAg | sign up at https://cloud.maptiler.com/auth/widget

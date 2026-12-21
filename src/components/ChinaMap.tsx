@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import type { Activity, SportFilter } from '../types';
 import { useLocale } from '../hooks/useLocale';
-import { extractProvince } from '../hooks/useActivities';
+import { getActivityIndex } from '../core/activityIndex';
+import type { SimplifiedProvincePath } from 'virtual:china-provinces-paths';
 
 interface ChinaMapProps {
   activities: Activity[];
@@ -10,54 +11,103 @@ interface ChinaMapProps {
   selectedProvince?: string | null;
 }
 
-type GeoFeature = {
-  type: 'Feature';
-  properties: { name: string; adcode: number };
-  geometry: {
-    type: 'Polygon' | 'MultiPolygon';
-    coordinates: number[][][][];
-  };
-};
+const SVG_W = 260;
+const SVG_H = 190;
 
-// Simple equirectangular projection bounded to China
-const BOUNDS = { minLng: 73, maxLng: 136, minLat: 15, maxLat: 54 };
+let cachedPaths: SimplifiedProvincePath[] | null = null;
 
-function project(
-  lng: number,
-  lat: number,
-  w: number,
-  h: number
-): [number, number] {
-  const x = ((lng - BOUNDS.minLng) / (BOUNDS.maxLng - BOUNDS.minLng)) * w;
-  const y = h - ((lat - BOUNDS.minLat) / (BOUNDS.maxLat - BOUNDS.minLat)) * h;
-  return [x, y];
+interface ChinaMapSvgProps {
+  paths: SimplifiedProvincePath[];
+  filter: SportFilter;
+  provinceCount: Map<string, number>;
+  selectedProvince?: string | null;
+  locale: 'zh' | 'en';
+  onSelectProvince?: (province: string | null) => void;
+  onHoverProvince: (name: string | null) => void;
 }
 
-function ringToPath(ring: number[][], w: number, h: number): string {
+// Isolated SVG layer: hovering a province does NOT re-render any <path> elements.
+const ChinaMapSvg = memo(function ChinaMapSvg({
+  paths,
+  filter,
+  provinceCount,
+  selectedProvince,
+  locale,
+  onSelectProvince,
+  onHoverProvince,
+}: ChinaMapSvgProps) {
   return (
-    ring
-      .map(([lng, lat], i) => {
-        const [x, y] = project(lng, lat, w, h);
-        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ') + ' Z'
+    <svg
+      key={filter}
+      role="group"
+      aria-label={
+        locale === 'zh' ? '按省份筛选路线' : 'Filter routes by province'
+      }
+      viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+      preserveAspectRatio="xMidYMid meet"
+      width="100%"
+      height="100%"
+      style={{ display: 'block', position: 'absolute', inset: 0 }}
+      onMouseLeave={() => onHoverProvince(null)}
+    >
+      {paths.map((feature) => {
+        const name = feature.name;
+        const count = provinceCount.get(name) ?? 0;
+        const visited = count > 0;
+        const isSelected = selectedProvince === name;
+
+        let fill: string;
+        if (visited) {
+          if (isSelected) {
+            fill = 'var(--color-accent)';
+          } else if (selectedProvince) {
+            fill = 'color-mix(in srgb, var(--color-accent) 25%, transparent)';
+          } else {
+            fill = 'color-mix(in srgb, var(--color-accent) 55%, transparent)';
+          }
+        } else {
+          fill = 'var(--color-border)';
+        }
+
+        return (
+          <path
+            key={feature.adcode}
+            d={feature.path}
+            fill={fill}
+            data-visited={visited ? 'true' : undefined}
+            data-selected={isSelected ? 'true' : undefined}
+            stroke={feature.tiny ? fill : 'var(--color-bg)'}
+            strokeWidth={feature.tiny && visited ? 2 : 0.5}
+            strokeLinejoin={feature.tiny ? 'round' : undefined}
+            className={`province-path transition-[fill] duration-150 ${visited ? 'cursor-pointer' : 'cursor-default'}`}
+            onMouseEnter={() => onHoverProvince(name)}
+            role={visited && onSelectProvince ? 'button' : undefined}
+            tabIndex={visited && onSelectProvince ? 0 : undefined}
+            aria-label={`${name} · ${count} ${locale === 'zh' ? '次活动' : 'activities'}`}
+            aria-pressed={visited && onSelectProvince ? isSelected : undefined}
+            onFocus={() => onHoverProvince(name)}
+            onBlur={() => onHoverProvince(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                if (visited && onSelectProvince) {
+                  onSelectProvince(selectedProvince === name ? null : name);
+                }
+              }
+            }}
+            onClick={() => {
+              if (visited && onSelectProvince) {
+                onSelectProvince(selectedProvince === name ? null : name);
+              }
+            }}
+          />
+        );
+      })}
+    </svg>
   );
-}
+});
 
-function featureToPath(feature: GeoFeature, w: number, h: number): string {
-  const { type, coordinates } = feature.geometry;
-  if (type === 'Polygon') {
-    return (coordinates as unknown as number[][][])
-      .map((r) => ringToPath(r, w, h))
-      .join(' ');
-  }
-  // MultiPolygon
-  return (coordinates as unknown as number[][][][])
-    .flatMap((poly) => poly.map((r) => ringToPath(r, w, h)))
-    .join(' ');
-}
-
-export function ChinaMap({
+export const ChinaMap = memo(function ChinaMap({
   activities,
   filter,
   onSelectProvince,
@@ -65,43 +115,40 @@ export function ChinaMap({
 }: ChinaMapProps) {
   const { locale } = useLocale();
   const [hoveredProvince, setHoveredProvince] = useState<string | null>(null);
-  const [features, setFeatures] = useState<GeoFeature[]>([]);
+  const [paths, setPaths] = useState<SimplifiedProvincePath[]>(
+    () => cachedPaths ?? []
+  );
 
-  const SVG_W = 260;
-  const SVG_H = 190;
-
-  // Lazy-load GeoJSON to keep initial bundle small
+  // Lazy-load pre-projected & Douglas-Peucker simplified paths (~20KB vs 576KB raw GeoJSON)
   useEffect(() => {
-    import('../assets/china-provinces.json').then((mod) => {
-      setFeatures((mod.default as { features: GeoFeature[] }).features);
+    if (cachedPaths) return;
+    let active = true;
+    import('virtual:china-provinces-paths').then((mod) => {
+      cachedPaths = mod.default;
+      if (active) setPaths(mod.default);
     });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Build province → activity count map
-  const provinceCount = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const a of activities) {
-      const p = extractProvince(a.location_country);
-      if (p) map.set(p, (map.get(p) ?? 0) + 1);
-    }
-    return map;
-  }, [activities]);
-
+  const provinceCount = getActivityIndex(activities).provinceCounts;
   const visitedCount = provinceCount.size;
   const displayProvince = hoveredProvince ?? selectedProvince;
   const displayCount = displayProvince
     ? (provinceCount.get(displayProvince) ?? 0)
     : 0;
 
-  function handleClick(name: string) {
-    if (!onSelectProvince) return;
-    const visited = (provinceCount.get(name) ?? 0) > 0;
-    if (!visited) return;
-    onSelectProvince(selectedProvince === name ? null : name);
-  }
+  const handleHover = useCallback((name: string | null) => {
+    setHoveredProvince(name);
+  }, []);
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+    <div
+      role="region"
+      aria-label={locale === 'zh' ? '足迹地图' : 'Footprint map'}
+      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
+    >
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-semibold">
@@ -110,6 +157,7 @@ export function ChinaMap({
         <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
           {selectedProvince ? (
             <button
+              type="button"
               onClick={() => onSelectProvince?.(null)}
               className="flex items-center gap-1 text-[var(--color-accent)] transition-opacity hover:opacity-70"
             >
@@ -134,8 +182,7 @@ export function ChinaMap({
                 {visitedCount}
               </span>
               <span>
-                / {features.length || 35}{' '}
-                {locale === 'zh' ? '省份' : 'provinces'}
+                / {paths.length || 34} {locale === 'zh' ? '省份' : 'provinces'}
               </span>
             </>
           )}
@@ -144,55 +191,15 @@ export function ChinaMap({
 
       {/* SVG Map — aspect-ratio wrapper prevents stretching */}
       <div className="relative" style={{ aspectRatio: `${SVG_W} / ${SVG_H}` }}>
-        <svg
-          key={filter}
-          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          preserveAspectRatio="xMidYMid meet"
-          width="100%"
-          height="100%"
-          style={{ display: 'block', position: 'absolute', inset: 0 }}
-        >
-          {features.map((feature) => {
-            const name = feature.properties.name;
-            const count = provinceCount.get(name) ?? 0;
-            const visited = count > 0;
-            const isHovered = hoveredProvince === name;
-            const isSelected = selectedProvince === name;
-
-            let fill: string;
-            if (visited) {
-              if (isSelected) {
-                fill = 'var(--color-accent)';
-              } else if (isHovered) {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 80%, transparent)';
-              } else if (selectedProvince) {
-                // dim other provinces when one is selected
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 25%, transparent)';
-              } else {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 55%, transparent)';
-              }
-            } else {
-              fill = 'var(--color-border)';
-            }
-
-            return (
-              <path
-                key={feature.properties.adcode}
-                d={featureToPath(feature, SVG_W, SVG_H)}
-                fill={fill}
-                stroke="var(--color-bg)"
-                strokeWidth="0.5"
-                className={`transition-all duration-150 ${visited ? 'cursor-pointer' : 'cursor-default'}`}
-                onMouseEnter={() => setHoveredProvince(name)}
-                onMouseLeave={() => setHoveredProvince(null)}
-                onClick={() => handleClick(name)}
-              />
-            );
-          })}
-        </svg>
+        <ChinaMapSvg
+          paths={paths}
+          filter={filter}
+          provinceCount={provinceCount}
+          selectedProvince={selectedProvince}
+          locale={locale}
+          onSelectProvince={onSelectProvince}
+          onHoverProvince={handleHover}
+        />
       </div>
 
       {/* Tooltip */}
@@ -217,4 +224,4 @@ export function ChinaMap({
       </div>
     </div>
   );
-}
+});
