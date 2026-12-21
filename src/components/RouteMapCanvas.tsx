@@ -1,4 +1,3 @@
-import { MAPBOX_TOKEN } from '../core/config';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Map as MapLibreMap,
@@ -106,12 +105,7 @@ export function RouteMapCanvas({
     style: brandStyle,
     error: styleError,
     retry,
-  } = useBrandMapStyle(
-    dark !== false,
-    MAPBOX_TOKEN
-      ? `https://api.mapbox.com/styles/v1/mapbox/${dark !== false ? 'dark' : 'light'}-v11?access_token=${encodeURIComponent(MAPBOX_TOKEN)}`
-      : undefined
-  );
+  } = useBrandMapStyle(dark !== false);
   const status = styleError ? 'error' : brandStyle ? mapStatus : 'loading';
   const style = useMemo(
     () =>
