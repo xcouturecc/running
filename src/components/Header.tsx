@@ -1,7 +1,8 @@
 import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
+import { ThemePresetSwitcher } from './ThemePresetSwitcher';
 
-type Page = 'home' | 'tracks';
+type Page = 'home' | 'tracks' | 'summary';
 
 interface HeaderProps {
   dark: boolean;
@@ -17,31 +18,32 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
   const navItems: { label: string; page: Page }[] = [
     { label: t('home'), page: 'home' },
     { label: t('tracks'), page: 'tracks' },
+    { label: t('summary'), page: 'summary' },
   ];
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-bg)]/70 backdrop-blur-md">
-      <div className="mx-auto grid max-w-[1400px] grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold tracking-tight whitespace-nowrap text-[var(--color-text)] sm:text-xl">
-            Couture&apos;s Running
-          </span>
-        </div>
-
-        <p className="col-span-2 row-start-2 m-0 text-center text-xs leading-relaxed tracking-wider text-[var(--color-muted)] sm:text-sm lg:col-span-1 lg:col-start-2 lg:row-start-1">
-          <span className="inline-block">物来顺应，未来不迎，</span>
-          <span className="inline-block">当时不杂，既过不恋</span>
-        </p>
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        {/* Logo → home */}
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          aria-label={locale === 'zh' ? '回到首页' : 'Go to home'}
+          title={locale === 'zh' ? '回到首页' : 'Go to home'}
+          className="cursor-pointer border-0 bg-transparent p-0 text-xl font-bold text-[var(--color-text)]"
+        >
+          Couture&apos;s Running
+        </button>
 
         {/* Right nav */}
-        <div className="col-start-2 row-start-1 flex items-center gap-2 justify-self-end sm:gap-6 lg:col-start-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-5">
           {navItems.map((item) => (
             <button
+              aria-current={item.page === page ? 'page' : undefined}
               type="button"
               key={item.page}
               onClick={() => onNavigate(item.page)}
-              className={`cursor-pointer border-0 bg-transparent p-0 text-xs whitespace-nowrap transition-colors sm:text-sm ${
+              className={`cursor-pointer border-0 bg-transparent p-0 text-sm transition-colors ${
                 item.page === page
                   ? 'font-medium text-[var(--color-accent)]'
                   : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -51,6 +53,25 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             </button>
           ))}
           <button
+            type="button"
+            aria-label={
+              locale === 'zh'
+                ? dark
+                  ? '切换浅色模式'
+                  : '切换深色模式'
+                : dark
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+            }
+            title={
+              locale === 'zh'
+                ? dark
+                  ? '切换浅色模式'
+                  : '切换深色模式'
+                : dark
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+            }
             onClick={toggleTheme}
             className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[var(--color-card)]"
           >
@@ -84,8 +105,11 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
               </svg>
             )}
           </button>
+          <ThemePresetSwitcher />
           <button
+            type="button"
             onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+            aria-label={locale === 'zh' ? 'Switch to English' : '切换中文'}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title={locale === 'zh' ? 'Switch to English' : '切换中文'}
           >
@@ -95,7 +119,8 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             href="https://github.com/xcouturecc"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)] sm:flex"
+            aria-label="GitHub"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title="GitHub"
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
