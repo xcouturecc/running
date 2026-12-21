@@ -399,6 +399,8 @@ export const overviewClustersForGeoData = (
 const STREET_OR_LOCAL_RE =
   /(路|街|道|巷|号|村|街道|小区|社区|大厦|广场|公园|中心|丁目|線|タワー)$/;
 const EXPLICIT_CITY_RE = /(市|自治州|特别行政区)$/;
+// Keep stores a Python dictionary (or JSON), not a comma-separated address.
+const KEEP_CITY_RE = /["']city["']\s*:\s*["']([^"']+)["']/;
 const JAPAN_METRO_RE = /(都|府)(\/|$)/;
 const ADMIN_DISTRICT_RE = /(区|县|旗)$/;
 const PROVINCE_RE = /(省|自治区)$/;
@@ -420,6 +422,12 @@ const resolveExplicitCityKey = (
   if (!loc) return '';
   const cached = cache.get(loc);
   if (cached !== undefined) return cached;
+
+  if (loc.trimStart().startsWith('{')) {
+    const city = KEEP_CITY_RE.exec(loc)?.[1].trim() ?? '';
+    cache.set(loc, city);
+    return city;
+  }
 
   const segs = loc
     .split(',')
@@ -564,7 +572,7 @@ const resolveCityKeyForRun = (
   const nearest = findNearestCityKey(coord, ctx.anchors, 60);
   if (nearest) return nearest;
 
-  if (!loc) return '';
+  if (!loc || loc.trimStart().startsWith('{')) return '';
   const segs = loc
     .split(',')
     .map((s) => s.trim())
@@ -638,7 +646,11 @@ export const groupRunsByCityAnchor = (
     group.runs.push(run);
     // Count distance even when the route is missing or belongs elsewhere.
     // Never translate an unrelated route onto the city's coordinates.
-    if (gps && (!reference || distanceKm(gps, reference) <= 60)) {
+    // Keep indoor routes can be simulated in a different city.
+    const simulated =
+      (run.subtype === 'indoor' || run.subtype === 'treadmill') &&
+      run.location_country?.trimStart().startsWith('{');
+    if (!simulated && gps && (!reference || distanceKm(gps, reference) <= 60)) {
       group.trackRuns.push(run);
     }
   }
