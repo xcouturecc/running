@@ -244,8 +244,7 @@ function Dashboard() {
       </Suspense>
 
       <footer className="border-t border-[var(--color-border)] py-6 text-center text-sm text-[var(--color-muted)]">
-        &copy; {currentYear} Couture&apos;s Running &middot; Built
-        with{' '}
+        &copy; {currentYear} Couture&apos;s Running &middot; Built with{' '}
         <a
           href="https://github.com/yihong0618/running_page"
           target="_blank"
