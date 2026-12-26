@@ -1,8 +1,8 @@
-name: Read-only activity audit
+name: Verified CN pair to Global
 
 on:
   push:
-    branches: [codex/cn-inventory-check]
+    branches: [codex/cn-forward-pair]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/codex/cn-inventory-check' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/codex/cn-forward-pair' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,21 +24,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'garth==0.5.17' 'requests>=2.32.5,<3'
-      - name: Compare activity lists without writing to any platform
+      - name: Forward verified pair
         env:
           GARTH_TELEMETRY_ENABLED: 'false'
-          KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
-          KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
           GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
           GARMIN_GLOBAL: ${{ secrets.GARMIN_SECRET_STRING }}
-          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
-          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
-          STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
-        run: python -I tools/activity_audit.py
-      - name: Store encrypted inventory for one day
-        if: always() && hashFiles('audit.cms') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: encrypted-inventory
-          path: audit.cms
-          retention-days: 1
+        run: python -B tools/forward_two.py
