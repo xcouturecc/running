@@ -173,10 +173,15 @@ def client(domain, secret):
     if auth.oauth2_token.expired:
         auth.refresh_oauth2()
 
-    def get(path):
-        resp = requests.get(
+    def get(path, files=None):
+        if files and (domain != "garmin.com" or path != "upload-service/upload/"):
+            raise ValueError("Invalid destination")
+        resp = requests.request(
+            "POST" if files else "GET",
             "https://connectapi." + domain + "/" + path,
             headers={"Authorization": str(auth.oauth2_token), "nk": "NT"},
+            files=files,
+            allow_redirects=False,
             timeout=45,
         )
         resp.raise_for_status()

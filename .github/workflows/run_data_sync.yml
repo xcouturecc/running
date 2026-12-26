@@ -2,7 +2,8 @@ name: Run Data Sync
 
 on:
   workflow_dispatch:
-  # Keep manual-only until the owner verifies all target inventories.
+  schedule:
+    - cron: '0 22 * * *'
 concurrency:
   group: cn-primary
   cancel-in-progress: false
@@ -30,7 +31,7 @@ env:
 
 jobs:
   sync:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || vars.CN_RELAY == 'verified')
     name: Sync
     runs-on: ubuntu-latest
     outputs:
@@ -153,6 +154,21 @@ jobs:
         run: |
           pip install duckdb==1.1.0
           python run_page/save_to_parqent.py
+
+      - name: Verified one-way delivery
+        id: garmin_cn_global_sync
+        if: vars.CN_RELAY == 'verified'
+        env:
+          CN_RELAY: ${{ vars.CN_RELAY }}
+          GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
+          GARMIN_GLOBAL: ${{ secrets.GARMIN_SECRET_STRING }}
+          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
+        run: |
+          git config --local user.email 'action@github.com'
+          git config --local user.name 'GitHub Action'
+          python run_page/cn_relay.py
 
       - name: Disconnect Cloudflare WARP
         if: env.USE_CLOUDFLARE_WARP == 'true'
