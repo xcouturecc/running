@@ -2,7 +2,7 @@ name: Read-only activity audit
 
 on:
   push:
-    branches: [codex/cn-inventory-check]
+    branches: [codex/verify-unique-inventory]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/codex/cn-inventory-check' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/codex/verify-unique-inventory' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,8 +29,6 @@ jobs:
           GARTH_TELEMETRY_ENABLED: 'false'
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
-          GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
-          GARMIN_GLOBAL: ${{ secrets.GARMIN_SECRET_STRING }}
           STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
