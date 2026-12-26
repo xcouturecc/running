@@ -132,3 +132,39 @@ def test_no_write_after_failed_checkpoint():
             fail,
         )
     assert not sent
+
+
+def test_zero_duration_existing_target():
+    import cn_relay as relay
+
+    x = {"start_date": "2024-11-09T03:51:03Z", "distance": 0, "elapsed_time": 0}
+    assert relay.fields(x)[1:] == (0, 0)
+    assert relay.close(x, x)
+
+
+def test_incorrect_classification_blocks_replay():
+    import cn_relay as relay
+
+    x = row(123, "2026-12-26 08:00:00", "walking")
+    x.update(startTimeGMT="2026-12-26 00:00:00")
+    target = {}
+    state = {"deliveries": {}}
+    uploads = []
+
+    def upload(file, key):
+        uploads.append(key)
+        target[42] = dict(x, activityType={"typeKey": "running"})
+
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            relay.deliver(
+                x,
+                "international",
+                lambda: dict(target),
+                upload,
+                lambda: b"file",
+                state,
+                lambda data: None,
+            )
+    assert len(uploads) == 1
+    assert state["deliveries"][relay.token(123)]["international"] == "pending"
