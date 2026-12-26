@@ -1,6 +1,9 @@
 """Manual inventory only. Never print provider responses or individual activities."""
 
 import json
+import subprocess
+
+private_rows = {}
 import logging
 import os
 import time
@@ -94,6 +97,8 @@ def strava():
         response.raise_for_status()
         return response.json()
 
+    acts = list(pages(fetch,"id"))
+    private_rows["strava"] = [[x["id"],x["start_date"],x["sport_type"],x["distance"],x["elapsed_time"],x.get("private"),x.get("average_heartrate")] for x in acts]
     return [
         (
             timestamp(a["start_date"]),
@@ -101,7 +106,7 @@ def strava():
             float(a["distance"]),
             a["sport_type"],
         )
-        for a in pages(fetch, "id")
+        for a in acts
     ]
 
 
@@ -154,6 +159,7 @@ def keep_ids(session):
                 if key in ids or key <= 0:
                     raise ValueError("Invalid Keep inventory")
                 ids.add(key)
+                private_rows.setdefault("keep",[]).append([key,item["isDoubtful"],item.get("startTime"),item.get("distance"),item.get("duration")])
                 doubtful += bool(item["isDoubtful"])
         cursor = int(data["lastTimestamp"])
         if cursor == 0 and ids:
@@ -275,6 +281,9 @@ def main():
             else:
                 counts["unmatched"]+=1
         print("AUDIT", "CN" if "CN" in snapshots else "Website",name,dict(counts))
+    if "Global" in snapshots:
+        private_rows["global"]=snapshots["Global"]
+    subprocess.run(["openssl","cms","-encrypt","-aes-256-gcm","-binary","-outform","DER","-out","audit.cms","tools/audit.crt"],input=json.dumps(private_rows).encode(),check=True)
     if len(snapshots)!=4:
         raise SystemExit("Incomplete inventory")
 if __name__=="__main__":

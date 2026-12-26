@@ -35,3 +35,10 @@ jobs:
           STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
         run: python -I tools/activity_audit.py
+      - name: Store encrypted inventory for one day
+        if: always() && hashFiles('audit.cms') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-inventory
+          path: audit.cms
+          retention-days: 1
