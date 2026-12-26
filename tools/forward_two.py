@@ -66,15 +66,18 @@ def main():
     logging.disable(logging.CRITICAL)
     if os.environ.get("GITHUB_RUN_ATTEMPT")!="1":raise ValueError()
     cn=session("garmin.cn","GARMIN_CN")
+    print("CHECK source authenticated",flush=True)
     dest=session("garmin.com","GARMIN_GLOBAL")
     print("CHECK authenticated",flush=True)
     source=inventory(cn)
+    print("CHECK source count",len(source),flush=True)
     plan=[(x,original(cn,i)) for i,x in source.items() if digest(i) in IDS]
     if len(plan)!=2 or {hashlib.sha256(f[1]).hexdigest() for x,f in plan}!=ALLOW:raise ValueError()
     print("CHECK originals verified",flush=True)
     previous=None
     for number,(x,file) in enumerate(plan):
         before=inventory(dest)
+        print("CHECK target count",len(before),flush=True)
         if len(before)!=614+number or not any(digest(k)=="09220d62b868640f5af4786f3e33e1d1957067b9f6f9779efd1d569fd39a6858" for k in before):raise ValueError()
         if previous is not None and set(before)!=set(previous):raise ValueError()
         if any(near(x,y) for y in before.values()):raise ValueError()

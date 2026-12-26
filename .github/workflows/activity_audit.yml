@@ -2,7 +2,7 @@ name: Verified one-time delivery
 
 on:
   push:
-    branches: [codex/cn-pair-guard]
+    branches: [codex/cn-two-final]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/codex/cn-pair-guard' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/codex/cn-two-final' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,6 +24,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'garth==0.5.17' 'requests>=2.32.5,<3'
+      - name: Recheck Keep running inventory without writing
+        env:
+          KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
+          KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
+        run: python -B tools/keep_check.py
       - name: Forward verified pair
         if: github.run_attempt == 1
         env:
