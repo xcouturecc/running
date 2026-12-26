@@ -24,6 +24,17 @@ def session(domain,secret):
     if auth.domain!=domain:raise ValueError()
     if auth.oauth2_token.expired:auth.refresh_oauth2()
     def request(path,files=None):
+        for delay in [60,120,None]:
+            try:
+                return once(path,files)
+            except requests.HTTPError as exc:
+                if files is not None or exc.response.status_code!=429 or delay is None:
+                    raise
+                wait=exc.response.headers.get("Retry-After",str(delay))
+                if not wait.isdigit() or int(wait)>240:raise
+                print("CHECK waiting on read",domain,flush=True)
+                time.sleep(max(delay,int(wait)))
+    def once(path,files=None):
         resp=requests.request("GET" if files is None else "POST",
             "https://connectapi."+domain+"/"+path,files=files,timeout=45,
             headers={"Authorization":str(auth.oauth2_token),"nk":"NT"},
@@ -56,6 +67,7 @@ def main():
     if os.environ.get("GITHUB_RUN_ATTEMPT")!="1":raise ValueError()
     cn=session("garmin.cn","GARMIN_CN")
     dest=session("garmin.com","GARMIN_GLOBAL")
+    print("CHECK authenticated",flush=True)
     source=inventory(cn)
     plan=[(x,original(cn,i)) for i,x in source.items() if digest(i) in IDS]
     if len(plan)!=2 or {hashlib.sha256(f[1]).hexdigest() for x,f in plan}!=ALLOW:raise ValueError()

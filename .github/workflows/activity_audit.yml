@@ -2,7 +2,7 @@ name: Verified one-time delivery
 
 on:
   push:
-    branches: [codex/cn-verified-relay]
+    branches: [codex/cn-pair-guard]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/codex/cn-verified-relay' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/codex/cn-pair-guard' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,16 +24,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'garth==0.5.17' 'requests>=2.32.5,<3'
-      - name: Forward verified Strava inventory
-        env:
-          GARTH_TELEMETRY_ENABLED: 'false'
-          GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
-          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
-          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
-          STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
-        run: python -B tools/strava_verified.py
       - name: Forward verified pair
-        if: success() || failure()
+        if: github.run_attempt == 1
         env:
           GARTH_TELEMETRY_ENABLED: 'false'
           GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
