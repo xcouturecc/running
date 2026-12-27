@@ -3,29 +3,14 @@ name: Run Data Sync
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 22 * * *' #Beijing 00(UTC 22:00)
-  push:
-    branches:
-      - master
-    paths:
-      - run_page/nike_sync.py
-      - run_page/nike_to_strava_sync.py
-      - run_page/strava_sync.py
-      - run_page/gen_svg.py
-      - run_page/garmin_sync.py
-      - run_page/coros_sync.py
-      - run_page/keep_sync.py
-      - run_page/gpx_sync.py
-      - run_page/tcx_sync.py
-      - run_page/tcx_to_garmin_sync.py
-      - run_page/garmin_to_strava_sync.py
-      - run_page/keep_to_strava_sync.py
-      - run_page/oppo_sync.py
-      - requirements.txt
+    - cron: '0 22 * * *'
+concurrency:
+  group: cn-primary
+  cancel-in-progress: false
 
 env:
   # please change to your own config.
-  RUN_TYPE: keep,garmin_sync_cn_global,garmin_to_strava_cn # support strava/nike/garmin/coros/garmin_cn/garmin_sync_cn_global/keep/only_gpx/only_fit/nike_to_strava/strava_to_garmin/tcx_to_garmin/strava_to_garmin_cn/garmin_to_strava/garmin_to_strava_cn/codoon/oppo, Please change the 'pass' it to your own
+  RUN_TYPE: cn_primary
   ATHLETE: Couture
   TITLE: Couture's Running
   MIN_GRID_DISTANCE: 10 # change min distance here
@@ -46,6 +31,7 @@ env:
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || vars.CN_RELAY == 'verified')
     name: Sync
     runs-on: ubuntu-latest
     outputs:
@@ -116,118 +102,11 @@ jobs:
             ${{ env.DATA_CACHE_PREFIX }}-${{ github.sha }}-
             ${{ env.DATA_CACHE_PREFIX }}-
 
-      - name: Run sync Nike script
-        if: env.RUN_TYPE == 'nike'
-        run: |
-          python run_page/nike_sync.py ${{ secrets.NIKE_REFRESH_TOKEN }} --continue-sync
-
-      - name: Run sync Nike to Strava(Run with nike data backup and show with strava)
-        if: env.RUN_TYPE == 'nike_to_strava'
-        run: |
-          python run_page/nike_to_strava_sync.py ${{ secrets.NIKE_REFRESH_TOKEN }} ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }} --continue-sync
-
-      - name: Run sync Keep script
-        if: contains(env.RUN_TYPE, 'keep')
-        run: |
-          python run_page/keep_sync.py ${{ secrets.KEEP_MOBILE }} ${{ secrets.KEEP_PASSWORD }} --with-gpx --sync-types running
-
-      - name: Run sync Coros script
-        if: env.RUN_TYPE == 'coros'
-        run: |
-          python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }}
-        # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides , swims, strengths trains, hikes, runs, etc.).
-        # python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }} --only-run
-
-      - name: Run sync Keep_to_strava script
-        if: env.RUN_TYPE == 'keep_to_strava_sync'
-        run: |
-          python run_page/keep_to_strava_sync.py ${{ secrets.KEEP_MOBILE }} ${{ secrets.KEEP_PASSWORD }} ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }} --sync-types running cycling hiking
-        # If you only want to sync 'type running' modify args --sync-types running, default script is to sync all data (rides, hikes and runs).
-
-      - name: Run sync Strava script
-        if: env.RUN_TYPE == 'strava'
-        run: |
-          python run_page/strava_sync.py ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
-        # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides and runs).
-
-      # for garmin if you want generate 'tcx' you can add --tcx command in the args.
-      - name: Run sync Garmin script
-        if: env.RUN_TYPE == 'garmin'
-        run: |
-          python run_page/garmin_sync.py ${{ secrets.GARMIN_SECRET_STRING }}
-        # make garmin secret string 'python run_page/get_garmin_secret.py ${email} ${password}'
-        # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides and runs).
-        # python run_page/garmin_sync.py ${{ secrets.GARMIN_SECRET_STRING }} --only-run
-
-      - name: Run sync Garmin CN script
-        if: env.RUN_TYPE == 'garmin_cn'
-        run: |
-          python run_page/garmin_sync.py ${{ secrets.GARMIN_SECRET_STRING_CN }} --is-cn
-        # make garmin secret string 'python run_page/get_garmin_secret.py ${email} ${password} --is-cn'
-        # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides and runs).
-        # python run_page/garmin_sync.py ${{ secrets.GARMIN_SECRET_STRING_CN }}  --only-run --is-cn
-
-      - name: Run sync Garmin CN to Garmin script
-        id: garmin_cn_global_sync
-        if: contains(env.RUN_TYPE, 'garmin_sync_cn_global')
-        continue-on-error: true
-        run: |
-          python run_page/garmin_sync_cn_global.py ${{ secrets.GARMIN_SECRET_STRING_CN }} ${{ secrets.GARMIN_SECRET_STRING }}
-        # make garmin secret string 'python run_page/garmin_sync_cn_global.py ${email} ${password} --is-cn'
-        # If you only want to sync 'type running' add args --only-run, default script is to sync all data (rides and runs).
-        # python run_page/garmin_sync_cn_global.py ${{ secrets.GARMIN_SECRET_STRING_CN }} ${{ secrets.GARMIN_SECRET_STRING }}  --only-run
-
-      - name: Run sync Only GPX script
-        if: env.RUN_TYPE == 'only_gpx'
-        run: |
-          python run_page/gpx_sync.py
-
-      - name: Run sync Only FIT script
-        if: env.RUN_TYPE == 'only_fit'
-        run: |
-          python run_page/fit_sync.py
-
-      - name: Run sync Only TCX script
-        if: env.RUN_TYPE == 'only_tcx'
-        run: |
-          python run_page/tcx_sync.py
-
-      - name: Run sync Strava to Garmin(Run with strava(or others upload to strava) data backup in Garmin)
-        if: env.RUN_TYPE == 'strava_to_garmin'
-        run: |
-          python run_page/strava_to_garmin_sync.py ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}  ${{ secrets.GARMIN_SECRET_STRING }} ${{ secrets.STRAVA_EMAIL }} ${{ secrets.STRAVA_PASSWORD }}
-
-      - name: Run sync Strava to Garmin-cn(Run with strava(or others upload to strava) data backup in Garmin-cn)
-        if: env.RUN_TYPE == 'strava_to_garmin_cn'
-        run: |
-          python run_page/strava_to_garmin_sync.py ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}  ${{ secrets.GARMIN_SECRET_STRING_CN }} ${{ secrets.STRAVA_EMAIL }} ${{ secrets.STRAVA_PASSWORD }} ${{ secrets.STRAVA_JWT }} --is-cn
-
-      - name: Run sync Garmin-cn to Strava(Run with Garmin data backup in Strava)
-        if: contains(env.RUN_TYPE, 'garmin_to_strava_cn')
-        run: |
-          python run_page/garmin_to_strava_sync.py ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}  ${{ secrets.GARMIN_SECRET_STRING_CN }}  --is-cn --fit
-
-      - name: Run sync Garmin to Strava(Run with Garmin data backup in Strava)
-        if: env.RUN_TYPE == 'garmin_to_strava'
-        run: |
-          python run_page/garmin_to_strava_sync.py ${{ secrets.STRAVA_CLIENT_ID }} ${{ secrets.STRAVA_CLIENT_SECRET }} ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}  ${{ secrets.GARMIN_EMAIL }} ${{ secrets.GARMIN_PASSWORD }} --fit
-
-      - name: Run sync Tulipsport script
-        if: env.RUN_TYPE == 'tulipsport'
-        run: |
-          python run_page/tulipsport_sync.py ${{ secrets.TULIPSPORT_TOKEN }} --with-gpx
-
-      - name: Run sync Oppo heytap script, note currently this script is not worked
-        if: env.RUN_TYPE == 'oppo'
-        run: |
-          python run_page/oppo_sync.py ${{ secrets.OPPO_ID }} ${{ secrets.OPPO_CLIENT_SECRET }} ${{ secrets.OPPO_CLIENT_REFRESH_TOKEN }} --with-tcx
-        # If you want to sync fit activity in gpx format, please consider the following script:
-        # python run_page/oppo_sync.py ${{ secrets.OPPO_ID }} ${{ secrets.OPPO_CLIENT_SECRET }} ${{ secrets.OPPO_CLIENT_REFRESH_TOKEN }} --with-gpx
-
-      - name: Run db updater script to add 'Elevation Gain' field to db
-        if: env.RUN_TYPE == 'db_updater'
-        run: |
-          python run_page/db_updater.py
+      - name: Build site from Garmin CN only
+        env:
+          GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
+          GARTH_TELEMETRY_ENABLED: 'false'
+        run: python run_page/cn_primary.py
 
       - name: Make svg GitHub profile
         if: env.RUN_TYPE != 'pass'
@@ -276,6 +155,21 @@ jobs:
           pip install duckdb==1.1.0
           python run_page/save_to_parqent.py
 
+      - name: Verified one-way delivery
+        id: garmin_cn_global_sync
+        if: vars.CN_RELAY == 'verified'
+        env:
+          CN_RELAY: ${{ vars.CN_RELAY }}
+          GARMIN_CN: ${{ secrets.GARMIN_SECRET_STRING_CN }}
+          GARMIN_GLOBAL: ${{ secrets.GARMIN_SECRET_STRING }}
+          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
+        run: |
+          git config --local user.email 'action@github.com'
+          git config --local user.name 'GitHub Action'
+          python run_page/cn_relay.py
+
       - name: Disconnect Cloudflare WARP
         if: env.USE_CLOUDFLARE_WARP == 'true'
         run: |
@@ -286,9 +180,11 @@ jobs:
         run: |
           git config --local user.email 'action@github.com'
           git config --local user.name 'GitHub Action'
-          git add .
-          git commit -m 'update new runs' || echo 'nothing to commit'
-          git push || echo 'nothing to push'
+          git add run_page/data.db src/static/activities.json assets/*.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Garmin CN runs'
+            git push
+          fi
 
       - name: Set Output
         id: set_output
