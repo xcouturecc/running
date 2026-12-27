@@ -155,6 +155,17 @@ jobs:
           pip install duckdb==1.1.0
           python run_page/save_to_parqent.py
 
+      - name: Push new runs
+        if: env.SAVE_DATA_IN_GITHUB_CACHE != 'true'
+        run: |
+          git config --local user.email 'action@github.com'
+          git config --local user.name 'GitHub Action'
+          git add run_page/data.db src/static/activities.json assets/*.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Garmin CN runs'
+            git push
+          fi
+
       - name: Verified one-way delivery
         id: garmin_cn_global_sync
         if: vars.CN_RELAY == 'verified'
@@ -174,17 +185,6 @@ jobs:
         if: env.USE_CLOUDFLARE_WARP == 'true'
         run: |
           warp-cli --accept-tos disconnect
-
-      - name: Push new runs
-        if: env.SAVE_DATA_IN_GITHUB_CACHE != 'true'
-        run: |
-          git config --local user.email 'action@github.com'
-          git config --local user.name 'GitHub Action'
-          git add run_page/data.db src/static/activities.json assets/*.svg
-          if ! git diff --cached --quiet; then
-            git commit -m 'Refresh Garmin CN runs'
-            git push
-          fi
 
       - name: Set Output
         id: set_output
