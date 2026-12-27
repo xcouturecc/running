@@ -2,7 +2,7 @@ name: Read-only activity audit
 
 on:
   push:
-    branches: [codex/verify-unique-inventory]
+    branches: [codex/keep-after-binding]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/codex/verify-unique-inventory' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/codex/keep-after-binding' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,9 +29,6 @@ jobs:
           GARTH_TELEMETRY_ENABLED: 'false'
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
-          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
-          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
-          STRAVA_REFRESH: ${{ secrets.STRAVA_CLIENT_REFRESH_TOKEN }}
         run: python -I tools/activity_audit.py
       - name: Store encrypted inventory for one day
         if: always() && hashFiles('audit.cms') != ''

@@ -247,7 +247,6 @@ def main():
     ids = {int(a["run_id"]) for a in source}
     snapshots = {}
     for label, read in [
-        ("Strava", strava),
     ]:
         try:
             rows = read()
@@ -282,7 +281,7 @@ def main():
     if "Global" in snapshots:
         private_rows["global"]=snapshots["Global"]
     subprocess.run(["openssl","cms","-encrypt","-aes-256-gcm","-binary","-outform","DER","-out","audit.cms","tools/audit.crt"],input=json.dumps(private_rows).encode(),check=True)
-    if len(snapshots)!=2:
+    if len(snapshots)!=1:
         raise SystemExit("Incomplete inventory")
 if __name__=="__main__":
     main()
