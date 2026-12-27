@@ -47,12 +47,18 @@ jobs:
               rows=r.index(r.inventory(r.client("garmin.cn","GARMIN_CN")))
               r.require(r.token(sorted(i for i,x in rows.items() if x["startTimeGMT"]<=r.CUTOFF))==r.json.loads(r.STATE.read_text())["baseline"])
               return rows
-          ok=True
-          for name,read in [('CN',source),('Strava',lambda:r.strava()[0]()),('Global',lambda:r.international()[0]())]:
+          rows=source()
+          state=r.json.loads(r.STATE.read_text())
+          pending=[v for i,v in rows.items() if state['deliveries'].get(r.token(i),{}).get('international')=='pending']
+          assert len(pending)==1
+          x=pending[0]
+          for key,fn in [('Strava',r.strava),('Global',r.international)]:
               try:
-                  print('CHECK', name,len(read()))
+                  dest=fn()[0]()
+                  same=[v for v in dest.values() if r.close(x,v)]
+                  exact=[v for v in same if all(abs(n)<tol for n,tol in zip([(r.fields(x)[0]-r.fields(v)[0]).total_seconds(),r.fields(x)[1]-r.fields(v)[1],r.fields(x)[2]-r.fields(v)[2]],[2,1,3]))]
+                  print('CHECK',key,len(dest),'candidates',len(same),'exact',len(exact))
               except Exception as e:
-                  print('CHECK',name,type(e).__name__,getattr(getattr(e,'response',None),'status_code',None))
-                  ok=False
-          raise SystemExit(int(not ok))
+                  print('CHECK',key,type(e).__name__)
+                  raise SystemExit(1)
           PY

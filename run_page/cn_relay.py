@@ -42,7 +42,13 @@ def fields(x):
     return (
         t,
         float(x["distance"]),
-        float(x.get("elapsedDuration") or x.get("elapsed_time") or x["duration"]),
+        float(
+            next(
+                x[k]
+                for k in ("elapsedDuration", "elapsed_time", "duration")
+                if x.get(k) is not None
+            )
+        ),
     )
 
 
@@ -166,7 +172,13 @@ def deliver(row, name, read, write, load, state, save):
     after = read()
     require(set(before) < set(after) and len(after) == len(before) + 1)
     (new,) = set(after) - set(before)
-    require(abs((fields(row)[0] - fields(after[new])[0]).total_seconds()) <= 15)
+    start, distance, elapsed = fields(row)
+    target = after[new]
+    t, meters, seconds = fields(target)
+    require(abs((start - t).total_seconds()) <= 15)
+    if name == "international":
+        require(target["activityType"]["typeKey"] == row["activityType"]["typeKey"])
+        require(abs(distance - meters) <= 1 and abs(elapsed - seconds) <= 2)
     entry[name] = "done"
     save(state)
 
@@ -179,7 +191,7 @@ def main():
     cn = client("garmin.cn", "GARMIN_CN")
     source = index(inventory(cn))
     state = json.loads(STATE.read_text())
-    require(674656737 in source and len(source) >= 385)
+    require(674656737 in source and len(source) >= 616)
     historical = sorted(i for i, x in source.items() if x["startTimeGMT"] <= CUTOFF)
     require(token(historical) == state["baseline"])
     require(all("pending" not in v.values() for v in state["deliveries"].values()))
