@@ -148,10 +148,9 @@ def international():
         return result
 
     def write(file, key):
-        result = get("upload-service/upload/", files={"file": file}).json()[
-            "detailedImportResult"
-        ]
-        require(not result.get("failures") and len(result["successes"]) == 1)
+        # The import acknowledgement can precede Garmin indexing the activity.
+        # Issue exactly one POST. Only the destination inventory confirms it.
+        get("upload-service/upload/", files={"file": file})
         time.sleep(8)
 
     return read, write
@@ -162,18 +161,24 @@ def deliver(row, name, read, write, load, state, save):
     entry = state["deliveries"].setdefault(key, {})
     if entry.get(name) == "done":
         return
-    require(name not in entry)
+    recovering = name == "international" and entry.get(name) == "pending"
+    require(recovering or name not in entry)
     before = read()
-    require(not any(close(row, y) for y in before.values()))
-    file = load()
-    entry[name] = "pending"
-    save(state)
-    write(file, key)
-    after = read()
-    require(set(before) < set(after) and len(after) == len(before) + 1)
-    (new,) = set(after) - set(before)
+    if recovering:
+        candidates = [y for y in before.values() if close(row, y)]
+        require(len(candidates) == 1)
+        target = candidates[0]
+    else:
+        require(not any(close(row, y) for y in before.values()))
+        file = load()
+        entry[name] = "pending"
+        save(state)
+        write(file, key)
+        after = read()
+        require(set(before) < set(after) and len(after) == len(before) + 1)
+        (new,) = set(after) - set(before)
+        target = after[new]
     start, distance, elapsed = fields(row)
-    target = after[new]
     t, meters, seconds = fields(target)
     require(abs((start - t).total_seconds()) <= 15)
     if name == "international":
@@ -194,7 +199,11 @@ def main():
     require(674656737 in source and len(source) >= 616)
     historical = sorted(i for i, x in source.items() if x["startTimeGMT"] <= CUTOFF)
     require(token(historical) == state["baseline"])
-    require(all("pending" not in v.values() for v in state["deliveries"].values()))
+    active = {token(i) for i, x in source.items() if x["startTimeGMT"] > CUTOFF}
+    for key, entry in state["deliveries"].items():
+        for name, status in entry.items():
+            if status == "pending":
+                require(key in active and name == "international")
     targets = {"international": international(), "strava": strava()}
     for i, x in sorted(source.items()):
         if x["startTimeGMT"] <= CUTOFF:

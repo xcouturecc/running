@@ -168,3 +168,46 @@ def test_incorrect_classification_blocks_replay():
             )
     assert len(uploads) == 1
     assert state["deliveries"][relay.token(123)]["international"] == "pending"
+
+
+def test_pending_garmin_recovery_never_uploads():
+    import cn_relay as relay
+
+    x = row(123, "2026-12-26 08:00:00")
+    x["startTimeGMT"] = "2026-12-26 00:00:00"
+    entry = {"international": "pending"}
+    state = {"deliveries": {relay.token(123): entry}}
+    saved = []
+
+    def forbidden(*args):
+        pytest.fail("unexpected upload")
+
+    def recover(rows):
+        relay.deliver(
+            x, "international", lambda: rows, forbidden, forbidden, state, saved.append
+        )
+
+    for rows in (
+        {},
+        {1: x, 2: x},
+        {1: dict(x, distance=1200)},
+        {1: dict(x, duration=400)},
+    ):
+        with pytest.raises(ValueError):
+            recover(rows)
+        assert not saved and entry["international"] == "pending"
+    recover({1: x})
+    recover({1: x})
+    assert len(saved) == 1 and entry["international"] == "done"
+
+
+def test_garmin_async_ack(monkeypatch):
+    import cn_relay as relay
+
+    posts = []
+    monkeypatch.setattr(
+        relay, "client", lambda *args: lambda path, files: posts.append(files)
+    )
+    monkeypatch.setattr(relay.time, "sleep", lambda _: None)
+    relay.international()[1](b"original", "key")
+    assert posts == [{"file": b"original"}]
