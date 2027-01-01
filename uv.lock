@@ -403,16 +403,6 @@ wheels = [
 ]
 
 [[package]]
-name = "h3"
-version = "4.3.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/32/0d/ea8cee946cf07ad116f7c484e2f8e0bcb5c7509f7eccd594902bca95a979/h3-4.3.0.tar.gz", hash = "sha256:b9d35dfa97e7f4b4c9c9f1564f22a44565694ac1ca96469a08170869e7d0ce0a", size = 167844, upload-time = "2025-06-18T17:10:44.61Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/0f/d9/afd3230e9a3c1534df138db5e2cba3f67743aeb8f1349d41008e1eee48b8/h3-4.3.0-cp312-cp312-win_amd64.whl", hash = "sha256:24ad4e247388bb7f5afece4fb5f901b1168c4b2f0417b3459bae5c4939939327", size = 785108, upload-time = "2025-06-18T17:10:22.507Z" },
-    { url = "https://files.pythonhosted.org/packages/25/42/08b74adfde7a314d22453e6cc70855a2efc05f07dc9a43a94208aeb26d13/h3-4.3.0-cp313-cp313-win_amd64.whl", hash = "sha256:02df69a61c59d06b8516c85d9cf4f6bb2efc8e8b526000ac46b16328540d0952", size = 781423, upload-time = "2025-06-18T17:10:29.382Z" },
-]
-
-[[package]]
 name = "haversine"
 version = "2.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1334,15 +1324,23 @@ wheels = [
 
 [[package]]
 name = "timezonefinder"
-version = "6.6.3"
+version = "9.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cffi" },
     { name = "flatbuffers" },
-    { name = "h3" },
     { name = "numpy" },
+    { name = "timezonefinder-data" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/16/ba/afd800aea55eb1c25e3203cbb5333f99ce3bdcf81cbef97ff9dea5e1c06b/timezonefinder-6.6.3.tar.gz", hash = "sha256:f942afeeb70cdc68dfa06161abec1c98812c13011084ce560741ad5c2db1dad3", size = 52907618, upload-time = "2025-07-21T11:55:36.954Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/f1/bf62cb72105a2b44d5e6392ad3ffe14552598cc6fecde5e813d591b68cfb/timezonefinder-9.3.0.tar.gz", hash = "sha256:bc91c9d687541fddae8cc6953c8ec1b01a33ab61e17a923de59643bb89ae3bfa", size = 136370, upload-time = "2026-12-29T14:21:20.651Z" }
+
+[[package]]
+name = "timezonefinder-data"
+version = "4.2026.6"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/3a/11646d57c8f2d1651ff39cc825f2c8bf6566028f3098576ce5dc4c61ee82/timezonefinder_data-4.2026.6-py3-none-any.whl", hash = "sha256:35d6302b86e61693ff86c3aa2284da7126ec324df8c4254f6e910cf3e7e0e9e1", size = 32868199, upload-time = "2026-11-01T19:06:45.609Z" },
+]
 
 [[package]]
 name = "tinycss2"
