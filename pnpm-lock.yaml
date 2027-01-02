@@ -9,11 +9,11 @@ overrides:
   baseline-browser-mapping: ^2.11.0
   brace-expansion: ^5.0.12
   browserslist: ^4.28.7
-  js-yaml: ^4.3.2
+  js-yaml: ^4.3.3
   nanoid: ^3.3.18
   postcss: ^8.5.23
   svgo: ^3.3.5
-  minimatch: ^11.0.11
+  minimatch: ^11.0.25
   source-map-js: ^1.2.2
   zod: ^4.6.6
   cross-spawn@7: ^7.1.0
@@ -467,7 +467,7 @@ packages:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.12
+      minimatch: 11.0.33
     transitivePeerDependencies:
       - supports-color
     dev: true
@@ -542,8 +542,8 @@ packages:
     engines: {node: '>=18.18'}
     dev: true
 
-  /@isaacs/nonrecursive-glob-match@1.1.0:
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  /@isaacs/nonrecursive-glob-match@1.1.15:
+    resolution: {integrity: sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg==}
     dev: true
 
   /@jridgewell/gen-mapping@0.3.13:
@@ -702,7 +702,7 @@ packages:
       vite: '>=3.2.7'
     dependencies:
       '@rollup/pluginutils': 5.1.0
-      js-yaml: 4.3.2
+      js-yaml: 4.4.1
       tosource: 2.0.0-alpha.3
       vite: 8.4.5(@types/node@25.6.0)
     transitivePeerDependencies:
@@ -1424,7 +1424,7 @@ packages:
       '@typescript-eslint/types': 8.63.0
       '@typescript-eslint/visitor-keys': 8.63.0
       debug: 4.4.3
-      minimatch: 11.0.12
+      minimatch: 11.0.33
       semver: 7.8.6
       tinyglobby: 0.2.16
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -1698,7 +1698,7 @@ packages:
         optional: true
     dependencies:
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.4.1
       parse-json: 5.2.0
       path-type: 4.0.0
       typescript: 6.0.3
@@ -2174,7 +2174,7 @@ packages:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.12
+      minimatch: 11.0.33
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -2506,8 +2506,9 @@ packages:
   /js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  /js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  /js-yaml@4.4.1:
+    resolution: {integrity: sha512-svwIS0SE9q6RonYg6FL30Xo+7Lia6Rr4/YcsYiOjxmxjiMQIiaAtB/qD8/8hgmyEJ+UM1eckVlHRbN9Ambu6VQ==}
+    hasBin: true
     dependencies:
       argparse: 2.0.1
 
@@ -2956,11 +2957,11 @@ packages:
     engines: {node: '>=4'}
     dev: false
 
-  /minimatch@11.0.12:
-    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
+  /minimatch@11.0.33:
+    resolution: {integrity: sha512-c3tJtUdqWVMukGJK5Zuw5Ch4dWm3iUYV6+dnHEiAoXedMbXpXBJiP21ZOiUOlYQmsgvORlVZih5gVlDqGQ0ddw==}
     engines: {node: 20 || >=22}
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
+      '@isaacs/nonrecursive-glob-match': 1.1.15
       brace-expansion: 5.0.12
     dev: true
 
